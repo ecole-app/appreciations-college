@@ -503,15 +503,16 @@ function genPhrase(keys,f,Il,il,mat,ri){
   var adjs=[],noms=[];
   pos.concat(gen).forEach(function(k){var e=ADJS[k];if(e)adjs.push(e[f?1:0]);else if(NOMS[k])noms.push(NOMS[k]);});
   compPos.forEach(function(k){var e=ADJS[k];if(e)adjs.push(e[f?1:0]);else if(NOMS[k])noms.push(NOMS[k]);});
-  var progL={prog:"en progrès",progression:"une progression constante",potentiel:"un potentiel à exploiter",encour:"des résultats encourageants",hausse:"un trimestre en hausse",acquis:"des acquis solides"};
+  var progL={prog:"des progrès",progression:"une progression constante",potentiel:"un potentiel à exploiter",encour:"des résultats encourageants",hausse:"un trimestre en hausse",acquis:"des acquis solides"};
   var progNoms=prog.map(function(k){return progL[k]||k;});
   var hasPos=adjs.length+noms.length>0;var hasNeg=neg.length>0||compNeg;var hasProg=prog.length>0;
   function jA(a){if(!a.length)return"";if(a.length===1)return a[0];return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
   function jN(a){if(!a.length)return"";if(a.length===1)return a[0];return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
-  function fx(s){return s.replace(/de une /g,"d'une ").replace(/de un /g,"d'un ").replace(/de de /g,"de ");}
-  var SP=[function(){return "Élève "+jA(adjs)+(noms.length?", "+Il+" fait preuve de "+jN(noms):"")+".";},function(){return Il+" se montre "+(adjs.length?jA(adjs)+" et témoigne":"témoigne")+" de "+(noms.length?jN(noms):jA(adjs))+".";},function(){return "Bon trimestre : "+il+(adjs.length?" est "+jA(adjs):"")+(noms.length?" et fait preuve de "+jN(noms):"")+".";},function(){return Il+" se distingue par "+(noms.length?jN(noms):jA(adjs))+".";},function(){return "On retiendra "+(noms.length?jN(noms):jA(adjs)+" et un engagement sérieux")+" ce trimestre.";}];
+  function jD(a){return jN(a.map(function(x){return "de "+x;}));}
+  function fx(s){return s.replace(/de une /g,"d'une ").replace(/de un /g,"d'un ").replace(/de le /g,"du ").replace(/de les /g,"des ").replace(/par de (la|l'|le|les) /g,"par $1 ").replace(/de de /g,"de ");}
+  var SP=[function(){return "Élève "+jA(adjs)+(noms.length?", "+Il+" fait preuve "+jD(noms):"")+".";},function(){return Il+" se montre "+(adjs.length?jA(adjs)+" et témoigne":"témoigne")+" "+(noms.length?jD(noms):"de "+jA(adjs))+".";},function(){return "Bon trimestre : "+il+(adjs.length?" est "+jA(adjs):"")+(noms.length?" et fait preuve "+jD(noms):"")+".";},function(){return Il+" se distingue par "+(noms.length?jN(noms):jA(adjs))+".";},function(){return "On retiendra "+(noms.length?jN(noms):jA(adjs)+" et un engagement sérieux")+" ce trimestre.";}];
   var SPA=[function(){return "Élève "+jA(adjs)+".";},function(){return Il+" se montre "+jA(adjs)+" en cours.";},function(){return "Bon trimestre : "+il+" est "+jA(adjs)+".";}];
-  var SPN=[function(){return Il+" fait preuve de "+jN(noms)+".";},function(){return "On retiendra "+jN(noms)+" ce trimestre.";},function(){return Il+" se distingue par "+jN(noms)+".";},function(){return "Bon travail : "+il+" témoigne de "+jN(noms)+".";}];
+  var SPN=[function(){return Il+" fait preuve "+jD(noms)+".";},function(){return "On retiendra "+jN(noms)+" ce trimestre.";},function(){return Il+" se distingue par "+jN(noms)+".";},function(){return "Bon travail : "+il+" témoigne "+jD(noms)+".";}];
   function bPos(){if(adjs.length&&noms.length)return fx(SP[ri%SP.length]());if(adjs.length)return SPA[ri%SPA.length]();if(noms.length)return fx(SPN[ri%SPN.length]());return Il+" participe aux activités.";}
   function bNeg(){var ph=neg.map(function(k){return getNegP(k,ri);});if(compNeg)ph.push("le comportement en cours est à améliorer");if(!ph.length)return"des progrès sont attendus";if(ph.length===1)return ph[0];return ph.slice(0,-1).join(", ")+" et "+ph[ph.length-1];}
   var tr=getTrim();
@@ -800,7 +801,7 @@ function moyPhrase(o){
   var nn=(d.pos||[]).filter(function(c){return !ADJS[c.k]&&!/particip|leader|rôle|équipe|consignes|soign|solide|riche|^bon|actif|rapid/i.test(c.l);});
   var det=nn.length?nn[hashS(seed+"d")%nn.length].l:"";
   var detS=!det?"":(b>=3?"Points forts : "+det+".":"À consolider : "+det+".");
-  if(o.parts)return {txt:txt,pg:pg,tail:tail};
+  if(o.parts)return {txt:txt,pg:pg,tail:tail,alts:arr.slice()};
   var out=txt;
   [pg,detS,tail].forEach(function(x){if(x&&(out+" "+x).length<=200)out+=" "+x;});
   return out;
@@ -809,32 +810,48 @@ function moyPhrase(o){
 function cutS(t){var c=t.substring(0,200);var i=c.lastIndexOf(". ");if(i>60)return c.substring(0,i+1);i=c.lastIndexOf(" ");return c.substring(0,i).replace(/[,;:]$/,"")+".";}
 // ── Fusion moyenne + puces ──
 function fusePhrase(keys,ft,f,mat,prenom,classe){
-  var o={prenom:prenom,f:f,mat:mat,moy:getMoy(),tri:getTrim(),tone:tone,ri:ri,classe:classe,parts:true};
-  var P=moyPhrase(o);
+  var m=getMoy();
+  var P=moyPhrase({prenom:prenom,f:f,mat:mat,moy:m,tri:getTrim(),tone:tone,ri:ri,classe:classe,parts:true});
+  var Il=f?"Elle":"Il";
   var all=allChipsList();
   function lab(k){var c=all.filter(function(x){return x.k===k;})[0];return c?c.l:k;}
-  function pos(k){var e=ADJS[k];if(e)return e[f?1:0];return lab(k).replace(/\(e\)/g,f?"e":"").replace(/\/euse/g,"").replace(/\/ve/g,"");}
+  function fx(s){return s.replace(/de une /g,"d'une ").replace(/de un /g,"d'un ").replace(/de le /g,"du ").replace(/de les /g,"des ").replace(/de de /g,"de ");}
+  function lstD(a){return lst(a.map(function(x){return "de "+x;}));}
   function lst(a){if(a.length<2)return a.join("");return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
-  var forts=[],conso=[],comp=[],prog=[];
+  function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+  var adjs=[],noms=[],neg=[],sports=[],prog=[];
+  var CN={compneg:"le comportement en cours est à améliorer",absences:"les absences fréquentes pénalisent le travail",retards:"les retards doivent cesser",tenue_nok:"la tenue doit être adaptée au cours"};
+  var PG={prog:Il+" est en progrès.",progression:Il+" affiche une progression constante.",potentiel:Il+" dispose d'un potentiel à exploiter.",encour:"Les résultats sont encourageants.",hausse:"Le trimestre est en hausse.",acquis:"Les acquis sont solides."};
   keys.forEach(function(k){var c=sel[k];
-    if(c==="pos"||c==="gen"||c==="sport")forts.push(pos(k));
-    else if(c==="neg")conso.push(lab(k).replace(/\(e\)/g,f?"e":""));
-    else if(c==="comp")comp.push(pos(k));
-    else if(c==="prog")prog.push(lab(k));});
-  var parts=[];
-  if(forts.length)parts.push("Points forts : "+lst(forts)+".");
-  if(conso.length)parts.push("À consolider : "+lst(conso)+".");
-  if(comp.length)parts.push("Comportement : "+lst(comp)+".");
-  if(prog.length)parts.push("Évolution : "+lst(prog)+".");
-  if(ft.length)parts.push("À noter : "+ft.join(", ")+".");
-  var opt=[P.tail,P.pg];
-  function build(){return [P.txt].concat(parts).concat(opt.filter(Boolean)).join(" ");}
-  var t=build();
-  if(t.length>200){opt=[P.pg];t=build();}
-  if(t.length>200){opt=[];t=build();}
-  var lims=[[forts,2],[conso,2],[forts,1],[conso,1]];
-  for(var li=0;li<lims.length&&t.length>200;li++){var arr=lims[li][0];if(arr.length>lims[li][1]){arr.length=lims[li][1];parts=[];if(forts.length)parts.push("Points forts : "+lst(forts)+".");if(conso.length)parts.push("À consolider : "+lst(conso)+".");if(comp.length)parts.push("Comportement : "+lst(comp)+".");if(prog.length)parts.push("Évolution : "+lst(prog)+".");if(ft.length)parts.push("À noter : "+ft.join(", ")+".");t=build();}}
-  while(t.length>200&&parts.length>1){parts.pop();t=build();}
+    if(c==="pos"||c==="gen"||c==="comp"){
+      if(CN[k])neg.push(CN[k]);
+      else if(ADJS[k])adjs.push(ADJS[k][f?1:0]);
+      else if(NOMS[k])noms.push(NOMS[k]);
+    }else if(c==="neg")neg.push(NEG_PHRS[k]?getNegP(k,ri):"des progrès sont attendus en "+lab(k).replace(/\(e\)/g,f?"e":""));
+    else if(c==="sport")sports.push(lab(k));
+    else if(c==="prog"&&PG[k])prog.push(PG[k]);});
+  function build(L){
+    var A=adjs.slice(),N=noms.slice(),G=neg.slice();
+    var cap2=L>=6?1:L>=5?2:L>=4?3:99;
+    if(L>=4)G=G.slice(0,2);if(L>=7)G=G.slice(0,1);
+    while(A.length+N.length>cap2){if(N.length>A.length)N.pop();else A.pop();}
+    var op=P.txt;if(L>=5)op=P.alts.slice().sort(function(a,b){return a.length-b.length;})[0];
+    var out=[op],v=ri%3,pos="";
+    if(A.length&&N.length)pos=Il+" se montre "+lst(A)+" et fait preuve "+lstD(N)+".";
+    else if(A.length)pos=Il+" se montre "+lst(A)+" en cours.";
+    else if(N.length)pos=[Il+" fait preuve "+lstD(N)+".",Il+" montre "+lst(N)+".","On remarque "+lst(N)+"."][v];
+    pos=fx(pos);if(L>=8)pos="";
+    if(sports.length&&L<8)pos=(pos?pos.replace(/\.$/,"")+", notamment":Il+" s'est notamment investi"+(f?"e":"")+"")+" en "+lst(sports)+".";
+    if(pos)out.push(pos);
+    if(G.length){var con=m<12?"Par ailleurs, ":["Cependant, ","Toutefois, ","Néanmoins, "][v];var g=lst(G);out.push(pos||m<12?con+g+".":cap(g)+".");}
+    if(L<3)prog.slice(0,2).forEach(function(x){out.push(x);});
+    if(L<2&&P.pg)out.push(P.pg);
+    if(L<1&&P.tail)out.push(P.tail);
+    var t=out.join(" ");
+    if(ft.length){var profils=["ulis","segpa","dys","tdah","fragile","blessé","handicap","asthme","dispensé","inclusion","allophone"];var isPr=ft.some(function(x){return profils.some(function(pr){return x.toLowerCase().indexOf(pr)>=0;});});var ctx=ft.join(", ");t=t.replace(/\.$/,"")+(isPr&&L<7?" (profil "+ctx+" pris en compte).":" ("+ctx+").");}
+    return t;
+  }
+  var t;for(var L=0;L<=8;L++){t=build(L);if(t.length<=200)break;}
   if(t.length>200)t=cutS(t);
   return t;
 }
