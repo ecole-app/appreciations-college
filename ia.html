@@ -530,11 +530,11 @@ function genPhrase(keys,f,Il,il,mat,ri){
   else if(hasProg){if(prog.indexOf("potentiel")>=0)p=Il+" dispose d'un réel potentiel à exploiter. Avec plus d'implication, les résultats seront au rendez-vous.";else{var pi=["Ce trimestre, "+il+" affiche ","Les résultats témoignent de ","On note "];p=fx(pi[ri%pi.length]+jN(progNoms)+". "+conclu);}}
   else{p=Il+" participe aux activités. Des marges de progression existent.";}
   p=fx(p);
-  if(mat&&mat!=="EPS")p="En "+mat+", "+p.charAt(0).toLowerCase()+p.slice(1);
+  if(mat&&mat!=="EPS")p="En "+mat+", "+((prenomCur&&p.indexOf(prenomCur)===0)?p:p.charAt(0).toLowerCase()+p.slice(1));
   if(sport.length){var d2=MAT["EPS"]||{};var sL=sport.map(function(k){var f2=(d2.sports||[]).filter(function(c){return c.k===k;})[0];return f2?f2.l:k;});var sS=sL.length===1?sL[0]:sL.slice(0,-1).join(", ")+" et "+sL[sL.length-1];p=p.replace(/\.$/,"")+", notamment en "+sS+".";}
   var fv=document.getElementById("free").value;var ftA=fv?fv.split(",").map(function(s){return s.trim();}).filter(Boolean):[];
   if(ftA.length){var profils=["ulis","segpa","dys","tdah","fragile","blessé","handicap","asthme","dispensé","inclusion","allophone"];var isPr=ftA.some(function(m){return profils.some(function(pr){return m.toLowerCase().indexOf(pr)>=0;});});var ctx=ftA.join(", ");if(isPr)p=p.replace(/\.$/,"")+" (profil "+ctx+" pris en compte).";else p=p.replace(/\.$/,"")+" ("+ctx+").";}
-  if(p.length>255)p=p.substring(0,252)+"...";
+  if(p.length>255)p=cutS(p);
   return p;
 }
 
@@ -545,7 +545,7 @@ function generer(){
   if(!keys.length&&!ft.length&&getMoy()===null){alert("Sélectionne un mot-clé ou entre la moyenne de l'élève.");return;}
   prenomCur=document.getElementById("prenom").value.trim();classeCur=document.getElementById("classe").value;matCur=document.getElementById("matiere").value;
   var f=genre==="F",Il=prenomCur||(f?"Elle":"Il"),il=prenomCur||(f?"elle":"il");
-  if(!keys.length&&!ft.length){phrase=moyPhrase({prenom:prenomCur,f:f,mat:matCur,moy:getMoy(),tri:getTrim(),tone:tone,ri:ri,classe:classeCur});}else phrase=genPhrase(keys,f,Il,il,matCur,ri);
+  if(!keys.length&&!ft.length){phrase=moyPhrase({prenom:prenomCur,f:f,mat:matCur,moy:getMoy(),tri:getTrim(),tone:tone,ri:ri,classe:classeCur});}else if(getMoy()!==null)phrase=fusePhrase(keys,ft,f,matCur,prenomCur,classeCur);else phrase=genPhrase(keys,f,Il,il,matCur,ri);
   var rz=document.getElementById("rz");rz.style.display="block";document.getElementById("ok").style.display="none";
   document.getElementById("rl").textContent=prenomCur?"Phrase pour "+prenomCur:"Phrase générée";
   document.getElementById("rt").value=phrase;updateCharCount();
@@ -759,9 +759,44 @@ function moyPhrase(o){
   var nn=(d.pos||[]).filter(function(c){return !ADJS[c.k]&&!/particip|leader|rôle|équipe|consignes|soign|solide|riche|^bon|actif|rapid/i.test(c.l);});
   var det=nn.length?nn[hashS(seed+"d")%nn.length].l:"";
   var detS=!det?"":(b>=3?"Points forts : "+det+".":"À consolider : "+det+".");
+  if(o.parts)return {txt:txt,pg:pg,tail:tail};
   var out=txt;
   [pg,detS,tail].forEach(function(x){if(x&&(out+" "+x).length<=200)out+=" "+x;});
   return out;
+}
+
+function cutS(t){var c=t.substring(0,200);var i=c.lastIndexOf(". ");if(i>60)return c.substring(0,i+1);i=c.lastIndexOf(" ");return c.substring(0,i).replace(/[,;:]$/,"")+".";}
+// ── Fusion moyenne + puces ──
+function fusePhrase(keys,ft,f,mat,prenom,classe){
+  var o={prenom:prenom,f:f,mat:mat,moy:getMoy(),tri:getTrim(),tone:tone,ri:ri,classe:classe,parts:true};
+  var P=moyPhrase(o);
+  var all=allChipsList();
+  function lab(k){var c=all.filter(function(x){return x.k===k;})[0];return c?c.l:k;}
+  function pos(k){var e=ADJS[k];if(e)return e[f?1:0];return lab(k).replace(/\(e\)/g,f?"e":"").replace(/\/euse/g,"").replace(/\/ve/g,"");}
+  function lst(a){if(a.length<2)return a.join("");return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
+  var forts=[],conso=[],comp=[],prog=[];
+  keys.forEach(function(k){var c=sel[k];
+    if(c==="pos"||c==="gen"||c==="sport")forts.push(pos(k));
+    else if(c==="neg")conso.push(lab(k).replace(/\(e\)/g,f?"e":""));
+    else if(c==="comp")comp.push(pos(k));
+    else if(c==="prog")prog.push(lab(k));});
+  var parts=[];
+  if(forts.length)parts.push("Points forts : "+lst(forts)+".");
+  if(conso.length)parts.push("À consolider : "+lst(conso)+".");
+  if(comp.length)parts.push("Comportement : "+lst(comp)+".");
+  if(prog.length)parts.push("Évolution : "+lst(prog)+".");
+  if(ft.length)parts.push("À noter : "+ft.join(", ")+".");
+  var opt=[P.tail,P.pg];
+  function build(){return [P.txt].concat(parts).concat(opt.filter(Boolean)).join(" ");}
+  var t=build();
+  if(t.length>200){opt=[P.pg];t=build();}
+  if(t.length>200){opt=[];t=build();}
+  while(t.length>200&&parts.length>1){parts.pop();t=build();}
+  var lims=[[forts,2],[conso,2],[forts,1],[conso,1]];
+  for(var li=0;li<lims.length&&t.length>200;li++){var arr=lims[li][0];if(arr.length>lims[li][1]){arr.length=lims[li][1];parts=[];if(forts.length)parts.push("Points forts : "+lst(forts)+".");if(conso.length)parts.push("À consolider : "+lst(conso)+".");if(comp.length)parts.push("Comportement : "+lst(comp)+".");if(prog.length)parts.push("Évolution : "+lst(prog)+".");if(ft.length)parts.push("À noter : "+ft.join(", ")+".");t=build();}}
+  while(t.length>200&&parts.length>1){parts.pop();t=build();}
+  if(t.length>200)t=cutS(t);
+  return t;
 }
 
 // ── Proposer pour tous (moyennes seules) ──
