@@ -84,8 +84,10 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
 <div class="bod">
 <div class="tabs">
   <button class="tab on" onclick="setTab('gen')">✦ Générer</button>
+  <button class="tab" onclick="setTab('tous')">⚡ Tous</button>
   <button class="tab" onclick="setTab('pp')">👑 Prof principal</button>
   <button class="tab" onclick="setTab('lst')">👥 Élèves <span id="bdg"></span></button>
+  <button class="tab" onclick="setTab('phr')">📋 Phrases</button>
   <button class="tab" onclick="setTab('exp')">↗ Export</button>
 </div>
 
@@ -147,6 +149,7 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
     <div style="font-size:12px;color:var(--m);margin-bottom:5px" id="rl">Phrase générée</div>
     <textarea id="rt" class="rt" rows="4" style="border:none;background:transparent;padding:0;font-size:14px;line-height:1.75;resize:vertical"></textarea>
     <div style="font-size:11px;color:var(--m);margin-top:2px"><span id="char-count">0</span>/255 caractères</div>
+    <div class="phr-slot" data-ta="rt"></div>
     <div class="brow">
       <button class="a p" onclick="enregistrer()">💾 Enregistrer</button>
       <button class="a" onclick="regenerer()">↺ Regénérer</button>
@@ -232,6 +235,33 @@ EPS : Très investie…" rows="7" style="margin-bottom:0"></textarea>
   </div>
   <div id="elist"></div>
 </div>
+
+<!-- ═══ TOUS (moyennes) ═══ -->
+<div id="tous" class="sec"><div class="card">
+  <div class="em" style="margin-bottom:10px">Entre juste la moyenne de chaque élève : une appréciation condensée (adaptée au trimestre) est proposée pour toute la classe.</div>
+  <div class="g2">
+    <div><label>Classe</label><select id="bt-classe" onchange="btMatList()"><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select></div>
+    <div><label>Matière</label><select id="bt-mat"><option>Français</option><option>Maths</option><option>Anglais</option><option>Arabe</option><option>Histoire-Géo/EMC</option><option>SVT</option><option>Physique-Chimie</option><option>Arts Plastiques</option><option>Éducation Musicale</option><option>EPS</option></select></div>
+  </div>
+  <div class="g2">
+    <div><label>Trimestre</label><select id="bt-trim"><option value="">Non précisé</option><option value="T1">T1 — Début d'année</option><option value="T2">T2 — Milieu d'année</option><option value="T3">T3 — Fin d'année</option></select></div>
+    <div><label>Ton</label><select id="bt-tone"><option value="encourageant">😊 Encourageant</option><option value="recommande">📋 Neutre</option><option value="ferme">⚠️ Ferme</option></select></div>
+  </div>
+  <label>Élèves <span style="font-weight:400;color:var(--m)">(une ligne par élève : Prénom ; moyenne ; F ou G)</span></label>
+  <textarea id="bt-list" rows="8" placeholder="Lucas ; 13,5 ; G&#10;Sarah ; 16 ; F&#10;Amine ; 8,5 ; G"></textarea>
+  <label style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bt-all" style="width:auto"> Inclure aussi les élèves déjà enregistrés (remplace)</label>
+  <div class="brow"><button type="button" class="a p" onclick="btGenerer()">⚡ Proposer pour tous</button></div>
+  <div id="bt-res" style="margin-top:12px"></div>
+</div></div>
+
+<!-- ═══ PHRASES ═══ -->
+<div id="phr" class="sec"><div class="card">
+  <div class="em" style="margin-bottom:10px">Tes phrases réutilisables : elles apparaissent dans le menu « 📋 Ajouter une phrase… » sous chaque appréciation.</div>
+  <div class="g2"><div><label>Catégorie</label><input type="text" id="ph-cat" list="ph-cats" placeholder="Ex : Progrès"><datalist id="ph-cats"></datalist></div>
+  <div><label>Phrase</label><input type="text" id="ph-txt" placeholder="Ex : Des progrès sensibles."></div></div>
+  <div class="brow"><button type="button" class="a p" onclick="phrAjouter()">+ Ajouter</button></div>
+  <div id="ph-list" style="margin-top:12px"></div>
+</div></div>
 
 <!-- ═══ EXPORT ═══ -->
 <div id="exp" class="sec">
@@ -513,10 +543,11 @@ function updateCharCount(){var t=document.getElementById("rt");if(t){document.ge
 
 function generer(){
   var keys=Object.keys(sel);var fv=document.getElementById("free").value;var ft=fv?fv.split(",").map(function(s){return s.trim();}).filter(Boolean):[];
-  if(!keys.length&&!ft.length){alert("Sélectionne au moins un mot-clé.");return;}
+  if(!keys.length&&!ft.length&&getMoy()===null){alert("Sélectionne un mot-clé ou entre la moyenne de l'élève.");return;}
   prenomCur=document.getElementById("prenom").value.trim();classeCur=document.getElementById("classe").value;matCur=document.getElementById("matiere").value;
   var f=genre==="F",Il=prenomCur||(f?"Elle":"Il"),il=prenomCur||(f?"elle":"il");
-  phrase=genPhrase(keys,f,Il,il,matCur,ri);
+  if(!keys.length&&!ft.length){phrase=moyPhrase({prenom:prenomCur,f:f,mat:matCur,moy:getMoy(),tri:getTrim(),tone:tone,ri:ri,classe:classeCur});}
+  else phrase=genPhrase(keys,f,Il,il,matCur,ri);
   var rz=document.getElementById("rz");rz.style.display="block";document.getElementById("ok").style.display="none";
   document.getElementById("rl").textContent=prenomCur?"Phrase pour "+prenomCur:"Phrase générée";
   document.getElementById("rt").value=phrase;updateCharCount();
@@ -725,10 +756,159 @@ function renderExp(){
 function copierExp(){navigator.clipboard.writeText(document.getElementById("ecnt").textContent).catch(function(){});}
 function badge(){var n=DB().length;document.getElementById("bdg").textContent=n?"("+n+")":"";}
 function setTab(id){
-  document.querySelectorAll(".tab").forEach(function(t,i){t.classList.toggle("on",["gen","pp","lst","exp"][i]===id);});
+  document.querySelectorAll(".tab").forEach(function(t,i){t.classList.toggle("on",["gen","tous","pp","lst","phr","exp"][i]===id);});
   document.querySelectorAll(".sec").forEach(function(s){s.classList.remove("on");});
   document.getElementById(id).classList.add("on");
-  if(id==="lst"){popAn();renderListe();}if(id==="exp"){popAn();renderExp();}
+  if(id==="phr")renderPhr();if(id==="tous")btMatList();if(id==="lst"){popAn();renderListe();}if(id==="exp"){popAn();renderExp();}
+}
+
+// ── Moyenne seule : appréciation condensée ──
+function hashS(s){var h=0;s=String(s);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+function moyPhrase(o){
+  var f=o.f,S=o.prenom||(f?"Elle":"Il"),s=(f?"elle":"il"),m=o.moy,T=o.tri||"",ri2=o.ri||0;
+  function a(x,y){return f?y:x;}
+  var tp={T1:"en ce début d'année",T2:"à mi-parcours",T3:"en cette fin d'année"}[T]||"ce trimestre";
+  var b=m>=16?5:m>=14?4:m>=12?3:m>=10?2:m>=8?1:0;
+  var B=[
+   [["Des difficultés "+tp+", mais "+S+" peut progresser avec du travail régulier. Courage !",S+" rencontre des difficultés, le potentiel est là : il faut s'accrocher.","Résultats fragiles "+tp+" : il faut reprendre les bases, l'équipe est là pour aider."],
+    ["Résultats insuffisants "+tp+". Un travail régulier est indispensable.","Les acquis sont insuffisants : "+s+" doit reprendre les leçons chaque semaine.","Bilan insuffisant. Il faut s'investir davantage et demander de l'aide."],
+    ["Résultats très insuffisants "+tp+". Un changement d'attitude face au travail est exigé.",S+" doit se mettre sérieusement au travail : les résultats sont trop faibles.","Bilan très faible : "+s+" doit s'impliquer pleinement dès maintenant."]],
+   [["Résultats fragiles "+tp+", mais "+S+" a les capacités pour progresser. Courage !",S+" a des acquis fragiles ; avec plus de régularité, les progrès viendront.","Des résultats justes "+tp+" : des efforts réguliers permettront de progresser."],
+    ["Résultats fragiles "+tp+" : les notions doivent être consolidées.","Acquis fragiles. "+S+" doit travailler plus régulièrement pour progresser.","Résultats justes : un travail personnel plus régulier est nécessaire."],
+    ["Résultats insuffisants "+tp+". "+S+" doit fournir plus d'efforts.","Les résultats sont trop faibles : "+s+" doit s'investir davantage.","Bilan décevant : un travail sérieux et régulier est exigé."]],
+   [["Résultats corrects "+tp+" : "+S+" peut encore progresser en gagnant en régularité.",S+" obtient des résultats corrects ; avec un peu plus d'investissement, "+s+" ira plus loin.","Un bilan correct, "+S+" a les moyens de viser plus haut."],
+    ["Résultats corrects "+tp+", mais encore irréguliers.","Bilan correct : "+s+" doit approfondir son travail personnel.","Acquis corrects dans l'ensemble ; plus de régularité est attendue."],
+    ["Résultats justes "+tp+" : "+s+" peut et doit faire davantage.","Niveau passable : le travail fourni reste insuffisant pour progresser.","Résultats moyens : plus de rigueur et d'investissement sont exigés."]],
+   [["Bon travail "+tp+" : "+S+" est "+a("sérieux","sérieuse")+" et obtient de bons résultats.","De bons résultats "+tp+", bravo ! "+S+" peut viser encore plus haut.",S+" fait un bon travail ; il faut maintenir cet effort."],
+    ["Bons résultats "+tp+" : les acquis sont satisfaisants.","Bon bilan : "+s+" est "+a("sérieux","sérieuse")+" ; il faut maintenir ce niveau.","Résultats satisfaisants et travail régulier."],
+    ["Bons résultats "+tp+", mais "+s+" peut encore faire mieux.","Résultats satisfaisants. "+S+" doit rester rigoureux"+a("","se")+" et constant"+a("","e")+".","Bon niveau ; il ne faut pas se relâcher."]],
+   [["Très bon travail "+tp+", félicitations ! "+S+" est "+a("investi","investie")+" et "+a("sérieux","sérieuse")+".","Très bons résultats "+tp+" : "+S+" a fourni un travail remarquable.",(o.prenom?"Bravo "+o.prenom+" pour ce très bon bilan !":"Très bon bilan, bravo !")],
+    ["Très bons résultats "+tp+" : le travail est sérieux et régulier.","Très bon bilan : "+s+" maîtrise bien les notions.","Résultats très satisfaisants, fruit d'un travail régulier."],
+    ["Très bons résultats "+tp+". "+S+" doit garder cette rigueur.","Très bon niveau : il faut maintenir cette exigence.","Résultats très satisfaisants ; il ne faut pas relâcher les efforts."]],
+   [["Excellent travail "+tp+", félicitations ! "+S+" est "+a("très investi","très investie")+" et ses résultats sont remarquables.","Résultats excellents "+tp+" : bravo pour cet investissement !","Un parcours remarquable : "+S+" mérite toutes nos félicitations."],
+    ["Excellents résultats "+tp+" : les acquis sont très solides.","Excellent bilan : travail rigoureux et notions parfaitement maîtrisées.","Résultats excellents, fruit d'un travail sérieux et constant."],
+    ["Excellents résultats "+tp+". "+S+" doit maintenir ce niveau d'exigence.","Excellent niveau : la rigueur doit rester constante.","Résultats excellents ; il faut poursuivre sur ce rythme."]]
+  ];
+  var ti={encourageant:0,recommande:1,ferme:2}[o.tone];if(ti==null)ti=0;
+  var seed=(o.prenom||"")+o.mat+T+ri2;
+  var arr=B[b][ti],txt=arr[(hashS(seed)+ri2)%arr.length];
+  var TL={T1:["Une remise au travail dès maintenant est essentielle.","Il faut maintenir cet effort toute l'année.","À maintenir tout au long de l'année."],T2:["Il reste un trimestre pour se redresser.","Les efforts doivent se poursuivre au T3.","À poursuivre jusqu'à la fin de l'année."],T3:["Il faudra repartir sur de bonnes bases l'an prochain.","À poursuivre l'an prochain.","Félicitations pour cette année."]};
+  var tail=TL[T]?TL[T][b<=1?0:b<=3?1:2]:"";
+  var prog=(o.classe&&o.prenom)?getProgression(o.prenom,o.classe,o.mat,T,m):null;
+  var pg=prog?(prog.dir==="up"?"En progrès (+"+prog.diff+" pt"+(prog.diff>=2?"s":"")+" vs "+prog.prev+").":prog.dir==="down"?"En baisse ("+"-"+prog.diff+" pt"+(prog.diff>=2?"s":"")+" vs "+prog.prev+") : il faut se ressaisir.":""):"";
+  var d=MAT[o.mat]||{pos:[]};
+  var nn=(d.pos||[]).filter(function(c){return !ADJS[c.k]&&!/particip|leader|rôle|équipe|consignes|soign|solide|riche|^bon|actif|rapid/i.test(c.l);});
+  var det=nn.length?nn[hashS(seed+"d")%nn.length].l:"";
+  var detS=!det?"":(b>=3?"Points forts : "+det+".":"À consolider : "+det+".");
+  var out=txt;
+  [pg,detS,tail].forEach(function(x){if(x&&(out+" "+x).length<=200)out+=" "+x;});
+  return out;
+}
+
+// ── Proposer pour tous (moyennes seules) ──
+var btRi=0,btRows=[];
+function btParse(){
+  var cl=document.getElementById("bt-classe").value,mat=document.getElementById("bt-mat").value,tr=document.getElementById("bt-trim").value,tn=document.getElementById("bt-tone").value;
+  var lines=document.getElementById("bt-list").value.split(/\n/).map(function(l){return l.trim();}).filter(Boolean);
+  var rows=[];
+  lines.forEach(function(l){
+    var p=l.split(/[;\t]|,(?=\s*\d)|\s{2,}/).map(function(x){return x.trim();}).filter(Boolean);
+    if(p.length<2){var mm=l.match(/^(.*?)[\s]+(\d{1,2}(?:[.,]\d+)?)\s*([fFgGmM]\w*)?$/);if(mm)p=[mm[1],mm[2],mm[3]||""];}
+    if(p.length<2)return;
+    var v=parseFloat(String(p[1]).replace(",","."));if(isNaN(v)||v<0||v>20)return;
+    var g=(p[2]||"").toLowerCase();var f=g.charAt(0)==="f";
+    rows.push({prenom:p[0],f:f,moy:v,classe:cl,mat:mat,tri:tr,tone:tn});
+  });
+  return rows;
+}
+function btGenerer(){
+  var rows=btParse(),res=document.getElementById("bt-res");
+  if(!rows.length){res.innerHTML="";var e=document.createElement("div");e.className="emp";e.textContent="Entre une ligne par élève : Prénom ; moyenne ; F ou G (ex : Lucas ; 13,5 ; G).";res.appendChild(e);btRows=[];return;}
+  var all=document.getElementById("bt-all").checked;var d=DB();var skipped=0;
+  var tri=document.getElementById("bt-trim").value||trimAuto();
+  btRows=[];
+  rows.forEach(function(r){
+    var dej=d.some(function(x){return x.prenom===r.prenom&&x.classe===r.classe&&x.matiere===r.mat&&(x.tri||"T1")===tri&&x.an===annee();});
+    if(dej&&!all){skipped++;return;}
+    r.ri=btRi;r.phrase=moyPhrase(r);btRows.push(r);
+  });
+  res.innerHTML="";
+  var info=document.createElement("div");info.className="em";info.style.marginBottom="8px";
+  info.textContent=btRows.length+" appréciation(s) proposée(s)"+(skipped?" · "+skipped+" déjà enregistrée(s) ignorée(s)":"")+" — relis et corrige si besoin.";res.appendChild(info);
+  btRows.forEach(function(r,i){
+    var box=document.createElement("div");box.className="ei";box.style.display="block";
+    var h=document.createElement("div");h.className="en";h.textContent=r.prenom+" ";var sp=document.createElement("span");sp.style.cssText="font-weight:400;font-size:12px;color:var(--m)";sp.textContent=r.classe+" · "+r.moy+"/20";h.appendChild(sp);box.appendChild(h);
+    var ta=document.createElement("textarea");ta.rows=3;ta.value=r.phrase;ta.style.marginTop="6px";ta.id="bt-ta-"+i;
+    var cc=document.createElement("div");cc.className="em";cc.textContent=ta.value.length+"/255";
+    ta.addEventListener("input",function(){r.phrase=ta.value;cc.textContent=ta.value.length+"/255";});
+    box.appendChild(ta);box.appendChild(cc);var slot=document.createElement("div");slot.className="phr-slot";slot.setAttribute("data-ta","bt-ta-"+i);box.appendChild(slot);
+    res.appendChild(box);
+  });
+  mountPicks();
+  if(btRows.length){var br=document.createElement("div");br.className="brow";
+    [["💾 Tout enregistrer","a p",btSave],["↺ Regénérer tout","a",function(){btRi++;btGenerer();}],["⎘ Tout copier","a",btCopy]].forEach(function(x){var b=document.createElement("button");b.type="button";b.className=x[1];b.textContent=x[0];b.addEventListener("click",x[2]);br.appendChild(b);});
+    res.appendChild(br);var ok=document.createElement("div");ok.className="ok";ok.id="bt-ok";res.appendChild(ok);}
+}
+function btSave(){
+  if(!btRows.length)return;var d=DB(),tri=document.getElementById("bt-trim").value||trimAuto(),n=0;
+  btRows.forEach(function(r,i){var t=document.getElementById("bt-ta-"+i);var ph=t?t.value.trim():r.phrase;if(!ph)return;
+    d=d.filter(function(x){return !(x.prenom===r.prenom&&x.classe===r.classe&&x.matiere===r.mat&&(x.tri||"T1")===tri&&x.an===annee());});
+    d.push({id:Date.now()+i,prenom:r.prenom,classe:r.classe,matiere:r.mat,genre:r.f?"F":"M",phrase:ph,date:new Date().toLocaleDateString("fr-FR"),tri:tri,an:annee(),moyenne:r.moy});n++;});
+  dbS(d);badge();popAn();var b=document.getElementById("bt-ok");if(b){b.textContent="✓ "+n+" enregistrée(s) — visibles dans l'onglet Élèves";b.style.display="block";}
+}
+function btCopy(){var t=btRows.map(function(r,i){var e=document.getElementById("bt-ta-"+i);return r.prenom+" : "+(e?e.value:r.phrase);}).join("\n");navigator.clipboard.writeText(t).catch(function(){});var b=document.getElementById("bt-ok");if(b){b.textContent="✓ Copié";b.style.display="block";}}
+function btMatList(){var cl=document.getElementById("bt-classe").value;var l=cl==="6e"?M6:M5;var s=document.getElementById("bt-mat"),cur=s.value;s.innerHTML="";l.forEach(function(m){var o=document.createElement("option");o.textContent=m;s.appendChild(o);});if(l.indexOf(cur)>=0)s.value=cur;}
+
+// ── Banque de phrases ──
+var PHR_KEY="eps_phr";
+var PHR_DEF=[["Progrès","Des progrès sensibles ont été constatés."],["Progrès","Les efforts commencent à porter leurs fruits."],["Progrès","Continuez dans cette voie."],["Travail","Un travail personnel plus régulier est attendu."],["Travail","Pensez à revoir les leçons chaque semaine."],["Travail","Le matériel doit être mieux préparé."],["Comportement","Un comportement exemplaire en cours."],["Comportement","Les bavardages doivent cesser."],["Comportement","Plus de concentration est attendue."],["Encouragements","Bravo pour ce trimestre !"],["Encouragements","Ne vous découragez pas, le potentiel est là."],["Conclusion","À poursuivre au prochain trimestre."],["Conclusion","Un effort supplémentaire est nécessaire."]];
+var phrEdit=null;
+function PH(){try{var r=localStorage.getItem(PHR_KEY);if(r===null){var d=PHR_DEF.map(function(x,i){return{id:i+1,cat:x[0],txt:x[1]};});localStorage.setItem(PHR_KEY,JSON.stringify(d));return d;}return JSON.parse(r)||[];}catch(e){return PHR_DEF.map(function(x,i){return{id:i+1,cat:x[0],txt:x[1]};});}}
+function PHs(d){try{localStorage.setItem(PHR_KEY,JSON.stringify(d));}catch(e){}}
+function mountPicks(){
+  var ph=PH();
+  document.querySelectorAll(".phr-slot").forEach(function(sl){
+    sl.innerHTML="";if(!ph.length)return;
+    var sel2=document.createElement("select");sel2.className="fs";sel2.style.marginTop="6px";
+    var o0=document.createElement("option");o0.value="";o0.textContent="📋 Ajouter une phrase…";sel2.appendChild(o0);
+    var cats=[];ph.forEach(function(p){if(cats.indexOf(p.cat)<0)cats.push(p.cat);});
+    cats.forEach(function(c){var g=document.createElement("optgroup");g.label=c;ph.filter(function(p){return p.cat===c;}).forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.txt;g.appendChild(o);});sel2.appendChild(g);});
+    sel2.addEventListener("change",function(){
+      var p=PH().filter(function(x){return String(x.id)===sel2.value;})[0];sel2.value="";if(!p)return;
+      var ta=document.getElementById(sl.getAttribute("data-ta"));if(!ta)return;
+      ta.value=(ta.value.trim()+" "+p.txt).trim();ta.dispatchEvent(new Event("input"));
+    });
+    sl.appendChild(sel2);
+  });
+}
+function phrAjouter(){
+  var c=document.getElementById("ph-cat").value.trim()||"Divers",t=document.getElementById("ph-txt").value.trim();if(!t)return;
+  var d=PH();d.push({id:Date.now(),cat:c,txt:t});PHs(d);document.getElementById("ph-txt").value="";renderPhr();
+}
+function renderPhr(){
+  var el=document.getElementById("ph-list");if(!el)return;el.innerHTML="";var d=PH();
+  var dl=document.getElementById("ph-cats");dl.innerHTML="";var cats=[];d.forEach(function(p){if(cats.indexOf(p.cat)<0)cats.push(p.cat);});
+  cats.forEach(function(c){var o=document.createElement("option");o.value=c;dl.appendChild(o);});
+  if(!d.length){var e=document.createElement("div");e.className="emp";e.textContent="Aucune phrase. Ajoute les tiennes ci-dessus.";el.appendChild(e);}
+  cats.forEach(function(c){
+    var h=document.createElement("div");h.className="sl";h.textContent=c;el.appendChild(h);
+    d.filter(function(p){return p.cat===c;}).forEach(function(p){
+      var row=document.createElement("div");row.className="ei";row.style.alignItems="center";
+      if(phrEdit===p.id){
+        var inp=document.createElement("input");inp.type="text";inp.value=p.txt;inp.style.flex="1";row.appendChild(inp);
+        var ok=document.createElement("button");ok.className="ib";ok.textContent="✓";ok.addEventListener("click",function(){var v=inp.value.trim();if(v){var dd=PH();dd.forEach(function(x){if(x.id===p.id)x.txt=v;});PHs(dd);}phrEdit=null;renderPhr();});
+        var an=document.createElement("button");an.className="ib";an.textContent="✕";an.addEventListener("click",function(){phrEdit=null;renderPhr();});
+        row.appendChild(ok);row.appendChild(an);
+      }else{
+        var sp=document.createElement("div");sp.className="ein ep";sp.style.marginTop="0";sp.textContent=p.txt;row.appendChild(sp);
+        var ed=document.createElement("button");ed.className="ib";ed.textContent="✏️";ed.addEventListener("click",function(){phrEdit=p.id;renderPhr();});
+        var de=document.createElement("button");de.className="ib d";de.textContent="🗑";de.addEventListener("click",function(){if(!confirm("Retirer cette phrase ?"))return;PHs(PH().filter(function(x){return x.id!==p.id;}));renderPhr();});
+        row.appendChild(ed);row.appendChild(de);
+      }
+      el.appendChild(row);
+    });
+  });
+  mountPicks();
 }
 
 // ── Init ──
@@ -741,7 +921,7 @@ function setTab(id){
   if(b1) b1.addEventListener("click",function(e){e.stopPropagation();setTone(map[x]);});
   if(b2) b2.addEventListener("click",function(e){e.stopPropagation();setPPTone(map[x]);});
 });
-onMatiere();badge();renderPPList();
+onMatiere();badge();renderPPList();mountPicks();
 </script>
 </body>
 </html>
