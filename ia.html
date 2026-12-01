@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Appréciations Collège Luqman — IA</title>
+<link rel="stylesheet" href="fonts/polices.css">
 <style>
 :root{--v:#1a7a6e;--vd:#145f55;--o:#e8671a;--bg:#f0f2f0;--w:#fff;--b:#dde8e6;--t:#1a1a1a;--m:#5a7570}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -76,10 +77,49 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
 .note-hist{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--m);margin-top:4px}
 .note-dot{width:10px;height:10px;border-radius:99px;display:inline-block}
 @media(max-width:400px){.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}}
+
+/* ═══ Style Luqmân Campus ═══ */
+:root{color-scheme:light dark;
+--v:light-dark(#0D9488,#2dd4bf);--vd:light-dark(#0F766E,#5eead4);--o:#D4A017;--bg:light-dark(#F5F3EF,#0b1615);--w:light-dark(#fff,#132422);--b:light-dark(#D6D0C4,#24403c);--t:light-dark(#0F172A,#E6FAF8);--m:light-dark(#586578,#9fb3b0);
+--green:#0A2E2A;--tealbg:light-dark(#CCFBF1,#0f3b36);--goldbg:light-dark(#FEF3C7,#3a2f0b);--goldd:light-dark(#92400E,#f5c84c);--redbg:light-dark(#fde8e8,#3b1515);--red:light-dark(#b91c1c,#f87171);--blubg:light-dark(#e8f0fe,#13263f);--blu:light-dark(#1a56a0,#8ab4f8)}
+body{font-family:'DM Sans',system-ui,sans-serif;font-size:16px;line-height:1.5;background:var(--bg);color:var(--t)}
+.hdr{background:var(--green);padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px}
+.hdr h1{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:700;color:#E6FAF8;line-height:1.1}
+.hdr h1 small{display:block;font-family:'DM Sans',sans-serif;color:#D4A017;letter-spacing:.3em;font-size:11px;font-weight:700;margin-top:2px}
+.bod{max-width:900px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+.tabs{gap:4px;border-bottom:1px solid var(--b);margin-bottom:20px;flex-wrap:nowrap;overflow-x:auto}
+.tab{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--m);font-weight:600;font-size:15px;padding:12px 14px;min-height:44px;white-space:nowrap}
+.tab.on{background:transparent;color:var(--t);border-color:#D4A017}
+.card{background:var(--w);border:1px solid var(--b);border-radius:16px;padding:20px}
+.sl{color:var(--vd)}
+.chip,.fb,.grb,.tonebtn{border:1px solid var(--b);background:var(--w);color:var(--t);min-height:36px}
+.chip.gen.on,.chip.pos.on,.chip.prog.on,.fb.on,.grb.on,.tonebtn.encourageant.on{background:var(--v);color:light-dark(#fff,#062421);border-color:var(--v)}
+.chip.neg.on,.tonebtn.ferme.on{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.chip.comp.on{background:var(--goldbg);color:var(--goldd);border-color:#D4A017}
+.chip.sport.on,.tonebtn.recommande.on{background:var(--blubg);color:var(--blu);border-color:var(--blu)}
+input,select,textarea{background:var(--w);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:3px solid #D4A017;outline-offset:1px;border-color:var(--b)}
+button.a{border:1px solid var(--b);background:var(--w);color:var(--t);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;font-size:14px}
+button.a:hover{background:var(--tealbg)}
+button.a.p{background:linear-gradient(135deg,#D4A017,#B8860B);border:0;color:#0F172A}
+button.a.p:hover{filter:brightness(1.08)}
+button.a.v{background:var(--v);border-color:var(--v);color:light-dark(#fff,#062421)}
+button.a.v:hover{background:var(--vd)}
+.rb,.ebox,.pp-block{background:var(--tealbg);border:1px solid var(--v);border-radius:14px}
+.ebox,.pp-block{border-color:var(--b)}
+.rt{font-size:15px}
+.stag,.ok,.up{background:var(--tealbg);color:var(--vd);border-color:var(--v)}
+.down{background:var(--redbg);color:var(--red)}.stable{background:var(--goldbg);color:var(--goldd)}
+.ib,.pp-btn{background:var(--w);color:var(--m);border-color:var(--b)}
+.ib:hover{background:var(--tealbg)}.ib.d:hover{background:var(--redbg);color:var(--red)}
+.ei{background:var(--w);border-color:var(--b);border-radius:14px}
+.en,.pp-mat{color:var(--vd)}.pp-txt{color:var(--t)}
+.fs{background:var(--w);color:var(--t);border-color:var(--b)}
+button{touch-action:manipulation}
 </style>
 </head>
 <body>
-<div class="hdr"><h1>📋 Appréciations Collège Luqman <span style="font-size:13px;font-weight:400;opacity:.8">✨ IA</span></h1></div>
+<div class="hdr"><svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="M72 30 A28 28 0 1 0 72 70" fill="none" stroke="#D4A017" stroke-width="8" stroke-linecap="round"/><path d="M42 32 V64 H62" fill="none" stroke="#E6FAF8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="77,14.5 81.5,19 77,23.5 72.5,19" fill="#D4A017"/></svg><h1>Luqmân<small>APPRÉCIATIONS · IA</small></h1></div>
 <div class="bod">
 <div id="api-bar" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid #dde8e6;background:#fef0e6;font-size:13px;margin-bottom:12px">
   <span id="api-dot" style="width:8px;height:8px;border-radius:99px;background:#e8671a;flex-shrink:0;display:inline-block"></span>
